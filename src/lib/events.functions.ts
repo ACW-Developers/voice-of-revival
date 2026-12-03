@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireLivePayment } from "./payment-mode";
 import { getRequest } from "@tanstack/react-start/server";
+import { TICKET_TYPES, ticketPrice, TICKET_LABELS } from "./ticket-types";
 
 export function publicDb() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -52,6 +53,7 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
         eventId: z.string().uuid(),
         quantity: z.number().int().min(1).max(10),
         origin: z.string().url(),
+        ticketType: z.enum(TICKET_TYPES).default("general"),
       })
       .parse(d),
   )
@@ -63,7 +65,9 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
       .eq("published", true)
       .maybeSingle();
     if (!ev) throw new Error("Event not found.");
-    if (ev.price_cents <= 0) throw new Error("This event is free - no ticket purchase needed.");
+    const unit = ticketPrice(ev, data.ticketType);
+    if (unit === null) throw new Error("This ticket type is not available.");
+    if (unit <= 0) throw new Error("This ticket type is free - no purchase needed.");
     if (ev.capacity - ev.tickets_sold < data.quantity) throw new Error("Not enough tickets left.");
     const origin = new URL(getRequest().url).origin;
     const body = new URLSearchParams({
@@ -72,10 +76,11 @@ export const createTicketCheckout = createServerFn({ method: "POST" })
       cancel_url: `${origin}/#events`,
       "line_items[0][quantity]": String(data.quantity),
       "line_items[0][price_data][currency]": ev.currency,
-      "line_items[0][price_data][unit_amount]": String(ev.price_cents),
-      "line_items[0][price_data][product_data][name]": `Ticket - ${ev.title}`,
+      "line_items[0][price_data][unit_amount]": String(unit),
+      "line_items[0][price_data][product_data][name]": `${TICKET_LABELS[data.ticketType]} Ticket - ${ev.title}`,
       "metadata[event_id]": ev.id,
       "metadata[quantity]": String(data.quantity),
+      "metadata[ticket_type]": data.ticketType,
     });
     const session = requireLivePayment(await stripe("checkout/sessions", { method: "POST", body }));
     return { url: session.url as string };

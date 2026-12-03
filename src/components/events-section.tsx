@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { createTicketCheckout } from "@/lib/events.functions";
 import { PosterLightbox } from "@/components/poster-lightbox";
 import type { Tables } from "@/integrations/supabase/types";
+import { offeredTypes, ticketPrice, TICKET_LABELS, type TicketType } from "@/lib/ticket-types";
 
 type Ev = Tables<"events">;
 
@@ -33,13 +34,16 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
   const checkout = useServerFn(createTicketCheckout);
   const left = Math.max(0, ev.capacity - ev.tickets_sold);
   const soldOut = left === 0;
-  const free = ev.price_cents <= 0;
+  const types = offeredTypes(ev);
+  const [type, setType] = useState<TicketType>(types.find((t) => (ticketPrice(ev, t) ?? 0) > 0) ?? "general");
+  const unit = ticketPrice(ev, type) ?? 0;
+  const free = types.every((t) => (ticketPrice(ev, t) ?? 0) <= 0);
 
   async function buy() {
     setBusy(true);
     try {
       const { url } = await checkout({
-        data: { eventId: ev.id, quantity: qty, origin: window.location.origin },
+        data: { eventId: ev.id, quantity: qty, origin: window.location.origin, ticketType: type },
       });
       window.location.href = url;
     } catch (e) {
@@ -53,7 +57,7 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
       <div className="relative aspect-[4/3] overflow-hidden">
         <PosterLightbox src={ev.poster_url || poster} title={ev.title} />
         <span className="pointer-events-none absolute left-3 top-3 rounded-md bg-background/85 px-3 py-1 text-xs font-bold uppercase tracking-widest backdrop-blur">
-          {formatPrice(ev.price_cents, ev.currency)}
+          {types.length > 1 ? `From ${formatPrice(Math.min(...types.map((t) => ticketPrice(ev, t) ?? 0)), ev.currency)}` : formatPrice(ev.price_cents, ev.currency)}
         </span>
         <span
           className={`pointer-events-none absolute right-3 top-3 rounded-md px-3 py-1 text-xs font-bold uppercase tracking-widest ${soldOut ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}
@@ -72,8 +76,19 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
           {ev.venue}
         </p>
         <p className="mt-4 line-clamp-4 flex-1 text-sm text-muted-foreground">{ev.description}</p>
+        {!free && !soldOut && types.length > 1 && (
+          <div role="radiogroup" aria-label="Ticket type" className="mt-6 grid grid-cols-3 gap-2">
+            {types.map((t) => (
+              <button key={t} role="radio" aria-checked={type === t} onClick={() => setType(t)}
+                className={`rounded-md border px-2 py-2 text-center text-xs font-bold uppercase tracking-wider transition ${type === t ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/60"}`}>
+                {TICKET_LABELS[t]}
+                <span className="mt-0.5 block text-sm normal-case tracking-normal">{formatPrice(ticketPrice(ev, t) ?? 0, ev.currency)}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {!free && !soldOut && (
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-4 flex items-center gap-3">
             <div className="flex items-center rounded-md border border-border">
               <button
                 aria-label="Fewer tickets"
@@ -93,7 +108,7 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
             </div>
             <button
               onClick={buy}
-              disabled={busy}
+              disabled={busy || unit <= 0}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-red-gradient px-5 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-glow transition hover:brightness-110 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />}{" "}

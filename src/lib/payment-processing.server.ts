@@ -15,6 +15,7 @@ export async function confirmPaidSession(sessionId: string, kind: "ticket" | "do
     const {error} = await publicDb().rpc("record_ticket", {
       p_secret:secret,p_session_id:s.id,p_event_id:s.metadata.event_id,p_quantity:Number(s.metadata.quantity),
       p_amount:s.amount_total,p_currency:s.currency,p_name:s.customer_details?.name ?? "Guest",p_email:s.customer_details?.email ?? "",
+      p_ticket_type:["honorable","sponsor"].includes(s.metadata?.ticket_type) ? s.metadata.ticket_type : "general",
     });
     if (error) throw new Error("Your payment was received but the ticket could not be saved. Please contact Voice of Revival; do not pay again.");
   } else {

@@ -136,6 +136,8 @@ export type Database = {
           id: string
           poster_url: string | null
           price_cents: number
+          price_honorable_cents: number | null
+          price_sponsor_cents: number | null
           published: boolean
           starts_at: string
           tickets_sold: number
@@ -152,6 +154,8 @@ export type Database = {
           id?: string
           poster_url?: string | null
           price_cents?: number
+          price_honorable_cents?: number | null
+          price_sponsor_cents?: number | null
           published?: boolean
           starts_at: string
           tickets_sold?: number
@@ -167,6 +171,8 @@ export type Database = {
           id?: string
           poster_url?: string | null
           price_cents?: number
+          price_honorable_cents?: number | null
+          price_sponsor_cents?: number | null
           published?: boolean
           starts_at?: string
           tickets_sold?: number
@@ -272,6 +278,7 @@ export type Database = {
           quantity: number
           stripe_session_id: string
           ticket_code: string
+          ticket_type: string
         }
         ComputedFields: never
         Insert: {
@@ -286,6 +293,7 @@ export type Database = {
           quantity: number
           stripe_session_id: string
           ticket_code?: string
+          ticket_type?: string
         }
         Update: {
           amount_cents?: number
@@ -299,6 +307,7 @@ export type Database = {
           quantity?: number
           stripe_session_id?: string
           ticket_code?: string
+          ticket_type?: string
         }
         Relationships: [
           {
@@ -358,19 +367,34 @@ export type Database = {
         Args: { p_kind: string; p_payment_id: string; p_secret: string }
         Returns: string
       }
-      record_ticket: {
-        Args: {
-          p_amount: number
-          p_currency: string
-          p_email: string
-          p_event_id: string
-          p_name: string
-          p_quantity: number
-          p_secret: string
-          p_session_id: string
-        }
-        Returns: Json
-      }
+      record_ticket:
+        | {
+            Args: {
+              p_amount: number
+              p_currency: string
+              p_email: string
+              p_event_id: string
+              p_name: string
+              p_quantity: number
+              p_secret: string
+              p_session_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_amount: number
+              p_currency: string
+              p_email: string
+              p_event_id: string
+              p_name: string
+              p_quantity: number
+              p_secret: string
+              p_session_id: string
+              p_ticket_type: string
+            }
+            Returns: Json
+          }
       update_payment_status: {
         Args: { p_payment_id: string; p_secret: string; p_status: string }
         Returns: undefined

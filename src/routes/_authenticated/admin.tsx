@@ -13,7 +13,7 @@ import { PosterLightbox } from "@/components/poster-lightbox";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AdminReceipts } from "@/components/admin-receipts";
 import { TicketScanner } from "@/components/ticket-scanner";
-import { PaymentSecretCard } from "@/components/payment-secret-card";
+import { AdminTickets } from "@/components/admin-tickets";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -38,6 +38,8 @@ const schema = z.object({
   starts_at: z.string().min(1, "Date is required"),
   venue: z.string().trim().min(1, "Venue is required").max(200),
   price: z.coerce.number().min(0).max(100000),
+  price_honorable: z.string(),
+  price_sponsor: z.string(),
   currency: z.string().trim().length(3),
   capacity: z.coerce.number().int().min(0).max(1000000),
   published: z.boolean(),
@@ -53,6 +55,8 @@ const empty: Form = {
   starts_at: "",
   venue: "",
   price: 0,
+  price_honorable: "",
+  price_sponsor: "",
   currency: "usd",
   capacity: 100,
   published: false,
@@ -93,7 +97,7 @@ function Admin() {
           .from("tickets")
           .select("*, events(title)")
           .order("created_at", { ascending: false })
-          .limit(50)
+          .limit(5000)
       ).data ?? [],
   });
 
@@ -113,12 +117,21 @@ function Admin() {
     if (!editing) return;
     const r = schema.safeParse(editing.form);
     if (!r.success) return toast.error(r.error.issues[0]?.message ?? "Check your event details");
-    const { price, ...rest } = r.data;
+    const { price, price_honorable, price_sponsor, ...rest } = r.data;
+    const opt = (v: string) => {
+      if (!v.trim()) return null;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 && n <= 100000 ? Math.round(n * 100) : NaN;
+    };
+    const ph = opt(price_honorable), ps = opt(price_sponsor);
+    if (Number.isNaN(ph) || Number.isNaN(ps)) return toast.error("Enter valid category prices");
     const row = {
       ...rest,
       poster_url: rest.poster_url || null,
       currency: rest.currency.toLowerCase(),
       price_cents: Math.round(price * 100),
+      price_honorable_cents: ph,
+      price_sponsor_cents: ps,
       starts_at: new Date(rest.starts_at).toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -196,7 +209,6 @@ function Admin() {
             <AdminAnalytics />
             <TicketScanner />
             <AdminReceipts />
-            <PaymentSecretCard />
             <div className="mt-8 grid gap-4">
               {events.data?.length === 0 && (
                 <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
@@ -252,6 +264,8 @@ function Admin() {
                             starts_at: toLocal(ev.starts_at),
                             venue: ev.venue,
                             price: ev.price_cents / 100,
+                            price_honorable: ev.price_honorable_cents == null ? "" : String(ev.price_honorable_cents / 100),
+                            price_sponsor: ev.price_sponsor_cents == null ? "" : String(ev.price_sponsor_cents / 100),
                             currency: ev.currency,
                             capacity: ev.capacity,
                             published: ev.published,
@@ -274,43 +288,7 @@ function Admin() {
               ))}
             </div>
 
-            <h2 className="mt-14 font-display text-2xl uppercase">Recent ticket sales</h2>
-            <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted text-xs uppercase tracking-widest text-muted-foreground">
-                  <tr>
-                    <th className="p-3">Code</th>
-                    <th className="p-3">Event</th>
-                    <th className="p-3">Buyer</th>
-                    <th className="p-3">Qty</th>
-                    <th className="p-3">Paid</th>
-                    <th className="p-3">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tickets.data?.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="p-6 text-center text-muted-foreground">
-                        No tickets sold yet.
-                      </td>
-                    </tr>
-                  )}
-                  {tickets.data?.map((t) => (
-                    <tr key={t.id} className="border-t border-border">
-                      <td className="p-3 font-mono font-bold text-primary">{t.ticket_code}</td>
-                      <td className="p-3">{(t.events as { title: string } | null)?.title}</td>
-                      <td className="p-3">
-                        {t.buyer_name ?? "-"}
-                        <div className="text-xs text-muted-foreground">{t.buyer_email}</div>
-                      </td>
-                      <td className="p-3">{t.quantity}</td>
-                      <td className="p-3">{formatPrice(t.amount_cents, t.currency)}</td>
-                      <td className="p-3 whitespace-nowrap">{formatDate(t.created_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <AdminTickets events={events.data ?? []} tickets={tickets.data ?? []} />
           </>
         )}
       </main>
@@ -402,7 +380,7 @@ function Admin() {
                 />
               </label>
               <label className="text-sm font-semibold">
-                Ticket price (0 = free)
+                General ticket price (0 = free)
                 <input
                   type="number"
                   min={0}
@@ -411,6 +389,14 @@ function Admin() {
                   value={String(editing.form.price)}
                   onChange={(e) => set("price", e.target.value)}
                 />
+              </label>
+              <label className="text-sm font-semibold">
+                Honorable ticket price (empty = not offered)
+                <input type="number" min={0} step="0.01" className={`${input} mt-1.5`} value={editing.form.price_honorable} onChange={(e) => set("price_honorable", e.target.value)} />
+              </label>
+              <label className="text-sm font-semibold">
+                Sponsors ticket price (empty = not offered)
+                <input type="number" min={0} step="0.01" className={`${input} mt-1.5`} value={editing.form.price_sponsor} onChange={(e) => set("price_sponsor", e.target.value)} />
               </label>
               <label className="text-sm font-semibold">
                 Currency

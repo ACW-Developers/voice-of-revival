@@ -9,7 +9,7 @@ export type PaymentReceipt = {
   id: string; access_token: string; kind: "ticket" | "donation"; status: string; created_at: string;
   details: {
     amount_cents: number; currency: string; created_at: string; paid_at?: string;
-    buyer_name?: string; buyer_email?: string; quantity?: number; ticket_code?: string;
+    buyer_name?: string; buyer_email?: string; quantity?: number; ticket_code?: string; ticket_type?: string;
     event?: { id: string; title: string; starts_at: string; venue: string };
     donor?: { name: string; email: string; frequency: string };
   };
