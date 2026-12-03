@@ -23,6 +23,7 @@ export type Database = {
           name: string
           subject: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -55,6 +56,7 @@ export type Database = {
           stripe_session_id: string | null
           subscription_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           anonymous?: boolean
@@ -94,6 +96,7 @@ export type Database = {
           payment_id: string
           payment_status: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -140,6 +143,7 @@ export type Database = {
           updated_at: string
           venue: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number
           created_at?: string
@@ -176,16 +180,17 @@ export type Database = {
         Row: {
           access_token: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           kind: string
           source_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           access_token?: string
           created_at?: string
-          details: Json
+          details: NonNullable<Json>
           id?: string
           kind: string
           source_id: string
@@ -194,7 +199,7 @@ export type Database = {
         Update: {
           access_token?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           kind?: string
           source_id?: string
@@ -207,6 +212,7 @@ export type Database = {
           id: boolean
           secret_digest: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           secret_digest: string
@@ -226,6 +232,7 @@ export type Database = {
           ticket_id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           redeemed_at?: string | null
@@ -266,6 +273,7 @@ export type Database = {
           stripe_session_id: string
           ticket_code: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           buyer_email?: string | null
@@ -308,6 +316,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
