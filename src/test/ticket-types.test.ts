@@ -8,5 +8,15 @@ describe("ticket categories", () => {
     expect(ticketPrice(ev, "sponsor")).toBeNull();
     expect(offeredTypes(ev)).toEqual(["general", "honorable"]);
   });
-  it("labels sponsor as Sponsors", () => expect(ticketLabel("sponsor")).toBe("Sponsors"));
+  it("labels the six types", () => {
+    expect(ticketLabel("student")).toBe("Kuba Student");
+    expect(ticketLabel("general")).toBe("Regular");
+    expect(ticketLabel("honorable_couple")).toBe("Honorable Members – Couple");
+    expect(ticketLabel("sponsor")).toBe("Sponsor");
+  });
+  it("hidden type is not offered even with a price", () => {
+    const e = { ...ev, price_couple_cents: 4000, hidden_ticket_types: ["honorable"] };
+    expect(offeredTypes(e)).toEqual(["general", "couple"]);
+    expect(ticketPrice(e, "honorable")).toBeNull();
+  });
 });

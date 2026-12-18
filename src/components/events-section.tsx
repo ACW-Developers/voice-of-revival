@@ -35,9 +35,11 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
   const left = Math.max(0, ev.capacity - ev.tickets_sold);
   const soldOut = left === 0;
   const types = offeredTypes(ev);
-  const [type, setType] = useState<TicketType>(types.find((t) => (ticketPrice(ev, t) ?? 0) > 0) ?? "general");
+  const [picked, setType] = useState<TicketType>(types.find((t) => (ticketPrice(ev, t) ?? 0) > 0) ?? types[0] ?? "general");
+  const type = types.includes(picked) ? picked : (types[0] ?? "general");
   const unit = ticketPrice(ev, type) ?? 0;
-  const free = types.every((t) => (ticketPrice(ev, t) ?? 0) <= 0);
+  const none = types.length === 0;
+  const free = !none && types.every((t) => (ticketPrice(ev, t) ?? 0) <= 0);
 
   async function buy() {
     setBusy(true);
@@ -57,7 +59,7 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
       <div className="relative aspect-[4/3] overflow-hidden">
         <PosterLightbox src={ev.poster_url || poster} title={ev.title} />
         <span className="pointer-events-none absolute left-3 top-3 rounded-md bg-background/85 px-3 py-1 text-xs font-bold uppercase tracking-widest backdrop-blur">
-          {types.length > 1 ? `From ${formatPrice(Math.min(...types.map((t) => ticketPrice(ev, t) ?? 0)), ev.currency)}` : formatPrice(ev.price_cents, ev.currency)}
+          {types.length > 1 ? `From ${formatPrice(Math.min(...types.map((t) => ticketPrice(ev, t) ?? 0)), ev.currency)}` : none ? "Unavailable" : formatPrice(ticketPrice(ev, types[0] ?? "general") ?? 0, ev.currency)}
         </span>
         <span
           className={`pointer-events-none absolute right-3 top-3 rounded-md px-3 py-1 text-xs font-bold uppercase tracking-widest ${soldOut ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}
@@ -77,7 +79,7 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
         </p>
         <p className="mt-4 line-clamp-4 flex-1 text-sm text-muted-foreground">{ev.description}</p>
         {!free && !soldOut && types.length > 1 && (
-          <div role="radiogroup" aria-label="Ticket type" className="mt-6 grid grid-cols-3 gap-2">
+          <div role="radiogroup" aria-label="Ticket type" className="mt-6 grid grid-cols-2 gap-2">
             {types.map((t) => (
               <button key={t} role="radio" aria-checked={type === t} onClick={() => setType(t)}
                 className={`rounded-md border px-2 py-2 text-center text-xs font-bold uppercase tracking-wider transition ${type === t ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/60"}`}>
@@ -87,7 +89,7 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
             ))}
           </div>
         )}
-        {!free && !soldOut && (
+        {!free && !soldOut && !none && (
           <div className="mt-4 flex items-center gap-3">
             <div className="flex items-center rounded-md border border-border">
               <button

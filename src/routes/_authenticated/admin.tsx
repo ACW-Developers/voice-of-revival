@@ -14,6 +14,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { AdminReceipts } from "@/components/admin-receipts";
 import { TicketScanner } from "@/components/ticket-scanner";
 import { AdminTickets } from "@/components/admin-tickets";
+import { TICKET_TYPES, TICKET_LABELS, type TicketType } from "@/lib/ticket-types";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -40,6 +41,10 @@ const schema = z.object({
   price: z.coerce.number().min(0).max(100000),
   price_honorable: z.string(),
   price_sponsor: z.string(),
+  price_student: z.string(),
+  price_couple: z.string(),
+  price_honorable_couple: z.string(),
+  hidden: z.array(z.string()),
   currency: z.string().trim().length(3),
   capacity: z.coerce.number().int().min(0).max(1000000),
   published: z.boolean(),
@@ -57,10 +62,24 @@ const empty: Form = {
   price: 0,
   price_honorable: "",
   price_sponsor: "",
+  price_student: "",
+  price_couple: "",
+  price_honorable_couple: "",
+  hidden: [],
   currency: "usd",
   capacity: 100,
   published: false,
 };
+
+const PRICE_FIELD = {
+  student: "price_student",
+  general: "price",
+  couple: "price_couple",
+  honorable: "price_honorable",
+  honorable_couple: "price_honorable_couple",
+  sponsor: "price_sponsor",
+} as const satisfies Record<TicketType, keyof Form>;
+const dollars = (c: number | null) => (c == null ? "" : String(c / 100));
 
 const toLocal = (iso: string) => {
   const d = new Date(iso);
@@ -117,14 +136,14 @@ function Admin() {
     if (!editing) return;
     const r = schema.safeParse(editing.form);
     if (!r.success) return toast.error(r.error.issues[0]?.message ?? "Check your event details");
-    const { price, price_honorable, price_sponsor, ...rest } = r.data;
+    const { price, price_honorable, price_sponsor, price_student, price_couple, price_honorable_couple, hidden, ...rest } = r.data;
     const opt = (v: string) => {
       if (!v.trim()) return null;
       const n = Number(v);
       return Number.isFinite(n) && n >= 0 && n <= 100000 ? Math.round(n * 100) : NaN;
     };
-    const ph = opt(price_honorable), ps = opt(price_sponsor);
-    if (Number.isNaN(ph) || Number.isNaN(ps)) return toast.error("Enter valid category prices");
+    const ph = opt(price_honorable), ps = opt(price_sponsor), pst = opt(price_student), pc = opt(price_couple), phc = opt(price_honorable_couple);
+    if ([ph, ps, pst, pc, phc].some((n) => Number.isNaN(n))) return toast.error("Enter valid category prices");
     const row = {
       ...rest,
       poster_url: rest.poster_url || null,
@@ -132,6 +151,10 @@ function Admin() {
       price_cents: Math.round(price * 100),
       price_honorable_cents: ph,
       price_sponsor_cents: ps,
+      price_student_cents: pst,
+      price_couple_cents: pc,
+      price_honorable_couple_cents: phc,
+      hidden_ticket_types: hidden,
       starts_at: new Date(rest.starts_at).toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -265,7 +288,11 @@ function Admin() {
                             venue: ev.venue,
                             price: ev.price_cents / 100,
                             price_honorable: ev.price_honorable_cents == null ? "" : String(ev.price_honorable_cents / 100),
-                            price_sponsor: ev.price_sponsor_cents == null ? "" : String(ev.price_sponsor_cents / 100),
+                            price_sponsor: dollars(ev.price_sponsor_cents),
+                            price_student: dollars(ev.price_student_cents),
+                            price_couple: dollars(ev.price_couple_cents),
+                            price_honorable_couple: dollars(ev.price_honorable_couple_cents),
+                            hidden: ev.hidden_ticket_types,
                             currency: ev.currency,
                             capacity: ev.capacity,
                             published: ev.published,
@@ -379,25 +406,27 @@ function Admin() {
                   onChange={(e) => set("venue", e.target.value)}
                 />
               </label>
-              <label className="text-sm font-semibold">
-                General ticket price (0 = free)
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  className={`${input} mt-1.5`}
-                  value={String(editing.form.price)}
-                  onChange={(e) => set("price", e.target.value)}
-                />
-              </label>
-              <label className="text-sm font-semibold">
-                Honorable ticket price (empty = not offered)
-                <input type="number" min={0} step="0.01" className={`${input} mt-1.5`} value={editing.form.price_honorable} onChange={(e) => set("price_honorable", e.target.value)} />
-              </label>
-              <label className="text-sm font-semibold">
-                Sponsors ticket price (empty = not offered)
-                <input type="number" min={0} step="0.01" className={`${input} mt-1.5`} value={editing.form.price_sponsor} onChange={(e) => set("price_sponsor", e.target.value)} />
-              </label>
+              <fieldset className="sm:col-span-2 rounded-lg border border-border p-4">
+                <legend className="px-1 text-sm font-semibold">Ticket types & prices</legend>
+                <p className="text-xs text-muted-foreground">Leave a price empty if the type is not sold. Untick Visible to hide it from buyers.</p>
+                <div className="mt-3 grid gap-3">
+                  {TICKET_TYPES.map((t) => {
+                    const f = PRICE_FIELD[t];
+                    const visible = !editing.form.hidden.includes(t);
+                    return (
+                      <div key={t} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-3 text-sm">
+                        <span className="min-w-0 font-semibold">{TICKET_LABELS[t]}</span>
+                        <input type="number" min={0} step="0.01" aria-label={`${TICKET_LABELS[t]} price`} placeholder="Price" className={input} value={String(editing.form[f])} onChange={(e) => set(f, e.target.value)} />
+                        <label className="flex items-center gap-2 text-xs font-semibold">
+                          <input type="checkbox" aria-label={`${TICKET_LABELS[t]} visible`} className="h-4 w-4 accent-primary" checked={visible}
+                            onChange={(e) => set("hidden", e.target.checked ? editing.form.hidden.filter((h) => h !== t) : [...editing.form.hidden, t])} />
+                          Visible
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
               <label className="text-sm font-semibold">
                 Currency
                 <input

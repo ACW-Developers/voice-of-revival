@@ -133,11 +133,15 @@ export type Database = {
           created_at: string
           currency: string
           description: string
+          hidden_ticket_types: string[]
           id: string
           poster_url: string | null
           price_cents: number
+          price_couple_cents: number | null
           price_honorable_cents: number | null
+          price_honorable_couple_cents: number | null
           price_sponsor_cents: number | null
+          price_student_cents: number | null
           published: boolean
           starts_at: string
           tickets_sold: number
@@ -151,11 +155,15 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string
+          hidden_ticket_types?: string[]
           id?: string
           poster_url?: string | null
           price_cents?: number
+          price_couple_cents?: number | null
           price_honorable_cents?: number | null
+          price_honorable_couple_cents?: number | null
           price_sponsor_cents?: number | null
+          price_student_cents?: number | null
           published?: boolean
           starts_at: string
           tickets_sold?: number
@@ -168,11 +176,15 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string
+          hidden_ticket_types?: string[]
           id?: string
           poster_url?: string | null
           price_cents?: number
+          price_couple_cents?: number | null
           price_honorable_cents?: number | null
+          price_honorable_couple_cents?: number | null
           price_sponsor_cents?: number | null
+          price_student_cents?: number | null
           published?: boolean
           starts_at?: string
           tickets_sold?: number

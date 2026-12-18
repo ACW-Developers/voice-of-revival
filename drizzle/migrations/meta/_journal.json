@@ -50,6 +50,13 @@
       "when": 1796297456171,
       "tag": "0006_ticket_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797624052153,
+      "tag": "0007_six_ticket_types",
+      "breakpoints": true
     }
   ]
 }
