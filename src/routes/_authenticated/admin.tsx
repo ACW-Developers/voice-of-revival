@@ -110,14 +110,20 @@ function Admin() {
   const tickets = useQuery({
     queryKey: ["admin-tickets"],
     enabled: !!role.data?.isAdmin,
-    queryFn: async () =>
-      (
-        await supabase
+    queryFn: async () => {
+      const rows = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase
           .from("tickets")
           .select("*, events(title)")
           .order("created_at", { ascending: false })
-          .limit(5000)
-      ).data ?? [],
+          .order("id")
+          .range(offset, offset + 499);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 500) return rows;
+      }
+    },
   });
 
   const refresh = () => {
