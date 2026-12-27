@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { createTicketCheckout } from "@/lib/events.functions";
 import { PosterLightbox } from "@/components/poster-lightbox";
 import type { Tables } from "@/integrations/supabase/types";
+import { ManualPayment } from "@/components/event-booking";
 import { offeredTypes, ticketPrice, TICKET_LABELS, type TicketType } from "@/lib/ticket-types";
 
 type Ev = Tables<"events">;
@@ -118,6 +119,7 @@ function EventCard({ ev, poster }: { ev: Ev; poster: string }) {
             </button>
           </div>
         )}
+        {!free && !soldOut && !none && <ManualPayment ev={ev} type={type} qty={qty} unit={unit} />}
         {free && (
           <p className="mt-6 text-sm font-bold uppercase tracking-widest text-primary">
             Free entry - all welcome

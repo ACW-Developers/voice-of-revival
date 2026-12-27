@@ -148,6 +148,7 @@ export type Database = {
           title: string
           updated_at: string
           venue: string
+          zelle_qr_url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -170,6 +171,7 @@ export type Database = {
           title: string
           updated_at?: string
           venue?: string
+          zelle_qr_url?: string | null
         }
         Update: {
           capacity?: number
@@ -191,6 +193,35 @@ export type Database = {
           title?: string
           updated_at?: string
           venue?: string
+          zelle_qr_url?: string | null
+        }
+        Relationships: []
+      }
+      live_links: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          title: string
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title?: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title?: string
+          updated_at?: string
+          url?: string
         }
         Relationships: []
       }
@@ -270,6 +301,82 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "ticket_admissions_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_bookings: {
+        Row: {
+          access_token: string
+          amount_cents: number
+          created_at: string
+          currency: string
+          email: string
+          event_id: string
+          id: string
+          name: string
+          payment_method: string
+          phone: string
+          quantity: number
+          reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          ticket_id: string | null
+          ticket_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string
+          amount_cents: number
+          created_at?: string
+          currency: string
+          email: string
+          event_id: string
+          id?: string
+          name: string
+          payment_method?: string
+          phone?: string
+          quantity: number
+          reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          ticket_id?: string | null
+          ticket_type: string
+        }
+        Update: {
+          access_token?: string
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          email?: string
+          event_id?: string
+          id?: string
+          name?: string
+          payment_method?: string
+          phone?: string
+          quantity?: number
+          reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          ticket_id?: string | null
+          ticket_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_bookings_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_bookings_ticket_id_fkey"
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
@@ -359,7 +466,20 @@ export type Database = {
         Args: { p_secret: string }
         Returns: undefined
       }
+      create_ticket_booking: {
+        Args: {
+          p_email: string
+          p_event_id: string
+          p_method: string
+          p_name: string
+          p_phone: string
+          p_quantity: number
+          p_ticket_type: string
+        }
+        Returns: Json
+      }
       get_payment_receipt: { Args: { p_token: string }; Returns: Json }
+      get_ticket_booking: { Args: { p_token: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -407,6 +527,10 @@ export type Database = {
             }
             Returns: Json
           }
+      review_ticket_booking: {
+        Args: { p_action: string; p_booking_id: string }
+        Returns: Json
+      }
       update_payment_status: {
         Args: { p_payment_id: string; p_secret: string; p_status: string }
         Returns: undefined

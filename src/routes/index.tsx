@@ -25,6 +25,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { DonationModal, openDonation } from "@/components/donation-modal";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { GospelMarquee } from "@/components/gospel-marquee";
+import { WatchLiveButton } from "@/components/watch-live";
 import { EventsSection } from "@/components/events-section";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/vor_logo.png";
@@ -230,6 +231,9 @@ function Hero() {
           >
             <HandHeart /> Donate Now
           </Button>
+          <WatchLiveButton
+            className={`${btn} bg-transparent border-photo-foreground/40 text-photo-foreground hover:bg-photo-foreground hover:text-photo-background`}
+          />
         </div>
       </div>
     </section>

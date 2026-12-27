@@ -57,6 +57,13 @@
       "when": 1797624052153,
       "tag": "0007_six_ticket_types",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798366199200,
+      "tag": "0008_bookings_zelle_live_links",
+      "breakpoints": true
     }
   ]
 }

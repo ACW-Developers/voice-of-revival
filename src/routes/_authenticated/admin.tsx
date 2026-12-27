@@ -14,6 +14,9 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { AdminReceipts } from "@/components/admin-receipts";
 import { TicketScanner } from "@/components/ticket-scanner";
 import { AdminTickets } from "@/components/admin-tickets";
+import { AdminBookings } from "@/components/admin-bookings";
+import { AdminLiveLinks } from "@/components/admin-live-links";
+import { DEFAULT_ZELLE, zelleSrc } from "@/lib/bookings";
 import { TICKET_TYPES, TICKET_LABELS, type TicketType } from "@/lib/ticket-types";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -45,6 +48,7 @@ const schema = z.object({
   price_couple: z.string(),
   price_honorable_couple: z.string(),
   hidden: z.array(z.string()),
+  zelle_qr_url: z.string(),
   currency: z.string().trim().length(3),
   capacity: z.coerce.number().int().min(0).max(1000000),
   published: z.boolean(),
@@ -66,6 +70,7 @@ const empty: Form = {
   price_couple: "",
   price_honorable_couple: "",
   hidden: [],
+  zelle_qr_url: DEFAULT_ZELLE,
   currency: "usd",
   capacity: 100,
   published: false,
@@ -153,6 +158,7 @@ function Admin() {
     const row = {
       ...rest,
       poster_url: rest.poster_url || null,
+      zelle_qr_url: rest.zelle_qr_url || null,
       currency: rest.currency.toLowerCase(),
       price_cents: Math.round(price * 100),
       price_honorable_cents: ph,
@@ -237,6 +243,7 @@ function Admin() {
 
             <AdminAnalytics />
             <TicketScanner />
+            <AdminBookings />
             <AdminReceipts />
             <div className="mt-8 grid gap-4">
               {events.data?.length === 0 && (
@@ -299,6 +306,7 @@ function Admin() {
                             price_couple: dollars(ev.price_couple_cents),
                             price_honorable_couple: dollars(ev.price_honorable_couple_cents),
                             hidden: ev.hidden_ticket_types,
+                            zelle_qr_url: ev.zelle_qr_url ?? "",
                             currency: ev.currency,
                             capacity: ev.capacity,
                             published: ev.published,
@@ -322,6 +330,7 @@ function Admin() {
             </div>
 
             <AdminTickets events={events.data ?? []} tickets={tickets.data ?? []} />
+            <AdminLiveLinks />
           </>
         )}
       </main>
@@ -431,6 +440,39 @@ function Admin() {
                       </div>
                     );
                   })}
+                </div>
+              </fieldset>
+              <fieldset className="sm:col-span-2 rounded-lg border border-border p-4">
+                <legend className="px-1 text-sm font-semibold">Zelle QR code</legend>
+                <p className="text-xs text-muted-foreground">Shown to buyers who choose Pay with Zelle for this event. Remove it to switch Zelle off for this event.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-4">
+                  {zelleSrc(editing.form.zelle_qr_url) ? (
+                    <img src={zelleSrc(editing.form.zelle_qr_url) ?? ""} alt="Zelle QR code for this event" className="h-28 w-28 rounded-md border border-border bg-white object-contain p-1" />
+                  ) : (
+                    <span className="text-sm text-muted-foreground">No Zelle code - Zelle is off for this event.</span>
+                  )}
+                  <div className="grid gap-2 text-sm">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      aria-label="Upload Zelle QR code"
+                      className={input}
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          try {
+                            set("zelle_qr_url", await shrinkImage(f));
+                          } catch {
+                            toast.error("Could not read that image");
+                          }
+                        }
+                      }}
+                    />
+                    <span className="flex gap-4">
+                      <button type="button" className="text-xs underline" onClick={() => set("zelle_qr_url", DEFAULT_ZELLE)}>Use Voice of Revival code</button>
+                      <button type="button" className="text-xs underline" onClick={() => set("zelle_qr_url", "")}>Remove</button>
+                    </span>
+                  </div>
                 </div>
               </fieldset>
               <label className="text-sm font-semibold">

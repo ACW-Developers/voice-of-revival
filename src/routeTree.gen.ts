@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as BookingsTokenRouteImport } from './routes/bookings.$token'
 import { Route as DonationsSuccessRouteImport } from './routes/donations.success'
 import { Route as ReceiptsTokenRouteImport } from './routes/receipts.$token'
 import { Route as TicketsSuccessRouteImport } from './routes/tickets.success'
@@ -43,6 +44,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const BookingsTokenRoute = BookingsTokenRouteImport.update({
+  id: '/bookings/$token',
+  path: '/bookings/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DonationsSuccessRoute = DonationsSuccessRouteImport.update({
   id: '/donations/success',
   path: '/donations/success',
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/bookings/$token': typeof BookingsTokenRoute
   '/donations/success': typeof DonationsSuccessRoute
   '/receipts/$token': typeof ReceiptsTokenRoute
   '/tickets/success': typeof TicketsSuccessRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/bookings/$token': typeof BookingsTokenRoute
   '/donations/success': typeof DonationsSuccessRoute
   '/receipts/$token': typeof ReceiptsTokenRoute
   '/tickets/success': typeof TicketsSuccessRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/bookings/$token': typeof BookingsTokenRoute
   '/donations/success': typeof DonationsSuccessRoute
   '/receipts/$token': typeof ReceiptsTokenRoute
   '/tickets/success': typeof TicketsSuccessRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/admin'
+    | '/bookings/$token'
     | '/donations/success'
     | '/receipts/$token'
     | '/tickets/success'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/admin'
+    | '/bookings/$token'
     | '/donations/success'
     | '/receipts/$token'
     | '/tickets/success'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/admin'
+    | '/bookings/$token'
     | '/donations/success'
     | '/receipts/$token'
     | '/tickets/success'
@@ -135,6 +147,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  BookingsTokenRoute: typeof BookingsTokenRoute
   DonationsSuccessRoute: typeof DonationsSuccessRoute
   ReceiptsTokenRoute: typeof ReceiptsTokenRoute
   TicketsSuccessRoute: typeof TicketsSuccessRoute
@@ -177,6 +190,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/bookings/$token': {
+      id: '/bookings/$token'
+      path: '/bookings/$token'
+      fullPath: '/bookings/$token'
+      preLoaderRoute: typeof BookingsTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/donations/success': {
       id: '/donations/success'
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  BookingsTokenRoute: BookingsTokenRoute,
   DonationsSuccessRoute: DonationsSuccessRoute,
   ReceiptsTokenRoute: ReceiptsTokenRoute,
   TicketsSuccessRoute: TicketsSuccessRoute,
