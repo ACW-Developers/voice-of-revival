@@ -21,3 +21,4 @@
 - Donation and ticket checkouts and confirmations require Stripe livemode; shared receipt RPCs use PAYMENT_RECORDING_SECRET verified against a protected database digest, configured only by an authenticated admin, to invalidate previously exposed credentials.
 - Database triggers create durable receipt snapshots and one random admission token per attendee; authenticated admin RPCs lock admissions before redemption to prevent concurrent duplicate entry.
 - Receipts use private bearer links, never public source IDs; PDFs and QR codes are prepared before download clicks, and camera scanning is browser-only.
+- Pay-in-person and Zelle bookings are created and confirmed only through database RPCs (price computed in SQL, admin-only locked confirmation that inserts the ticket so existing receipt/admission triggers run); the Watch Live button reads the single active live_links row.
